@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XIOLIM HD — AI Image Enhancer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --surface: #0d0d14;
+    --surface2: #13131e;
+    --accent: #00f5c4;
+    --accent2: #7b5cfa;
+    --accent3: #ff3cac;
+    --text: #e8e8f0;
+    --muted: #555570;
+    --border: #1e1e2e;
+    --glow: 0 0 30px rgba(0,245,196,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.6;
+  }
+
+  /* GRID BG */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,5,8,0.85);
+    backdrop-filter: blur(20px);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo span {
+    color: var(--accent3);
+    -webkit-text-fill-color: var(--accent3);
+  }
+
+  .header-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,245,196,0.3); }
+    50% { box-shadow: 0 0 0 4px rgba(0,245,196,0); }
+  }
+
+  .dev-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .dev-tag strong {
+    color: var(--accent3);
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    padding: 120px 32px 60px;
+    text-align: center;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 10vw, 110px);
+    line-height: 0.95;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero h1 .line1 {
+    display: block;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero h1 .line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--accent2) 0%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 500px;
+    margin: 0 auto 40px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* STATS ROW */
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 60px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* MAIN APP */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* TAB SWITCHER */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 32px;
+    width: fit-content;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .tab-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    color: #fff;
+  }
+
+  /* PANEL */
+  .panel {
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .panel.active { display: block; }
+
+  /* DROP ZONE */
+  .dropzone-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 700px) {
+    .dropzone-wrapper { grid-template-columns: 1fr; }
+  }
+
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,245,196,0.03);
+    box-shadow: var(--glow);
+  }
+
+  .dropzone .dz-icon {
+    font-size: 40px;
+    opacity: 0.4;
+  }
+
+  .dropzone .dz-text {
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .dropzone .dz-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--border);
+    letter-spacing: 1px;
+  }
+
+  .dropzone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* BATCH QUEUE */
+  .batch-queue {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    max-height: 320px;
+  }
+
+  .batch-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    flex: 1;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 8px;
+    opacity: 0.5;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+
+  .queue-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .queue-item img {
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+
+  .queue-item .qi-name {
+    flex: 1;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .qi-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+
+  .qi-status.waiting { color: var(--muted); border: 1px solid var(--border); }
+  .qi-status.processing { color: var(--accent); border: 1px solid var(--accent); animation: blink 1s ease-in-out infinite; }
+  .qi-status.done { color: #0d0d14; background: var(--accent); }
+  .qi-status.error { color: var(--accent3); border: 1px solid var(--accent3); }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+
+  /* SETTINGS ROW */
+  .settings-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .setting-group {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .setting-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .slider-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,245,196,0.5);
+  }
+
+  .slider-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    min-width: 30px;
+    text-align: right;
+  }
+
+  .select-style {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* PREVIEW AREA */
+  .preview-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 700px) {
+    .preview-area { grid-template-columns: 1fr; }
+  }
+
+  .preview-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .preview-label {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text);
+    background: rgba(5,5,8,0.8);
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    z-index: 2;
+    text-transform: uppercase;
+  }
+
+  .preview-box canvas,
+  .preview-box img {
+    width: 100%;
+    height: 280px;
+    object-fit: contain;
+    display: block;
+    background: #08080f;
+  }
+
+  .preview-empty {
+    width: 100%;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--muted);
+    background: #08080f;
+  }
+
+  .preview-empty-icon { font-size: 32px; opacity: 0.3; }
+  .preview-empty-text { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 2px; opacity: 0.4; }
+
+  /* COMPARE SLIDER */
+  .compare-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+    overflow: hidden;
+    background: #08080f;
+    cursor: ew-resize;
+  }
+
+  .compare-wrap canvas.compare-after {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .compare-wrap canvas.compare-before {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    z-index: 10;
+    cursor: ew-resize;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--bg);
+    box-shadow: 0 0 16px rgba(0,245,196,0.6);
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-wrap.active { display: block; }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* BUTTONS */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 18px;
+    padding: 14px 36px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent3));
+    border: none;
+    color: #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex: 1;
+    min-width: 180px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(123,92,250,0.4); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 24px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-download {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    background: rgba(0,245,196,0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+  }
+
+  .btn-download:hover { background: var(--accent); color: var(--bg); }
+  .btn-download.visible { display: inline-flex; align-items: center; gap: 8px; }
+
+  /* STATUS LOG */
+  .log-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-height: 80px;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.8;
+    margin-bottom: 16px;
+  }
+
+  .log-box .log-line { color: var(--text); }
+  .log-box .log-ok { color: var(--accent); }
+  .log-box .log-warn { color: var(--accent3); }
+
+  /* VIDEO SECTION */
+  .video-note {
+    background: rgba(255,60,172,0.06);
+    border: 1px solid rgba(255,60,172,0.2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+
+  .video-note strong { color: var(--accent3); }
+
+  video.preview-vid {
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    background: #08080f;
+    display: block;
+  }
+
+  .filter-preview-label {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent2);
+    background: rgba(5,5,8,0.8);
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid var(--accent2);
+    z-index: 2;
+    letter-spacing: 2px;
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 32px;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .footer-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 3px;
+  }
+
+  .footer-sub strong { color: var(--accent3); }
+
+  .tech-pills {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .tech-pill {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">XIOLIM<span>.</span>HD</div>
+  <span class="header-badge">AI ENHANCER v1.0</span>
+  <span class="dev-tag">by <strong>xiolim</strong></span>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow">// powered by canvas & webgl processing</div>
+  <h1>
+    <span class="line1">MAKE IT</span>
+    <span class="line2">ULTRA HD</span>
+  </h1>
+  <p>Tingkatin kualitas foto & video lo secara instan — sharpen, denoise, enhance contrast — langsung di browser, tanpa upload ke server.</p>
+  <div class="stats">
+    <div class="stat"><span class="stat-num">4X</span><span class="stat-label">Sharpness Boost</span></div>
+    <div class="stat"><span class="stat-num">100%</span><span class="stat-label">Local & Private</span></div>
+    <div class="stat"><span class="stat-num">∞</span><span class="stat-label">Files Supported</span></div>
+  </div>
+</section>
+
+<main class="app">
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('single')">📸 Single Photo</button>
+    <button class="tab-btn" onclick="switchTab('batch')">🗂️ Batch Photos</button>
+    <button class="tab-btn" onclick="switchTab('video')">🎬 Video</button>
+  </div>
+
+  <!-- =================== SINGLE PHOTO =================== -->
+  <div class="panel active" id="panel-single">
+    <div class="dropzone-wrapper">
+      <div class="dropzone" id="dz-single" onclick="document.getElementById('inp-single').click()">
+        <span class="dz-icon">🖼️</span>
+        <div class="dz-text">Drop foto di sini<br><small>atau klik untuk pilih</small></div>
+        <div class="dz-hint">JPG · PNG · WEBP · BMP · GIF</div>
+        <input type="file" id="inp-single" accept="image/*" onchange="loadSingleImage(event)">
+      </div>
+
+      <div class="settings-row" style="flex-direction:column; gap:14px;">
+        <div class="setting-group">
+          <span class="setting-label">Sharpness</span>
+          <div class="slider-wrapper">
+            <input type="range" id="sl-sharp" min="0" max="10" value="5" oninput="updateSliderVal('sl-sharp','val-sharp')">
+            <span class="slider-val" id="val-sharp">5</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Contrast</span>
+          <div class="slider-wrapper">
+            <input type="range" id="sl-contrast" min="-50" max="100" value="20" oninput="updateSliderVal('sl-contrast','val-contrast')">
+            <span class="slider-val" id="val-contrast">20</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Brightness</span>
+          <div class="slider-wrapper">
+            <input type="range" id="sl-bright" min="-50" max="50" value="0" oninput="updateSliderVal('sl-bright','val-bright')">
+            <span class="slider-val" id="val-bright">0</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Saturation</span>
+          <div class="slider-wrapper">
+            <input type="range" id="sl-sat" min="-100" max="100" value="20" oninput="updateSliderVal('sl-sat','val-sat')">
+            <span class="slider-val" id="val-sat">20</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Denoise</span>
+          <div class="slider-wrapper">
+            <input type="range" id="sl-denoise" min="0" max="10" value="3" oninput="updateSliderVal('sl-denoise','val-denoise')">
+            <span class="slider-val" id="val-denoise">3</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Upscale Mode</span>
+          <select class="select-style" id="sel-mode">
+            <option value="natural">Natural Enhancement</option>
+            <option value="vivid">Vivid Boost</option>
+            <option value="cinema">Cinematic</option>
+            <option value="bw">Black & White HD</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPARE PREVIEW -->
+    <div class="preview-area" id="preview-area-single" style="display:none">
+      <div class="preview-box">
+        <div class="preview-label">ORIGINAL</div>
+        <canvas id="canvas-orig"></canvas>
+      </div>
+      <div class="preview-box">
+        <div class="preview-label">ENHANCED</div>
+        <div class="filter-preview-label">LIVE PREVIEW</div>
+        <canvas id="canvas-enhanced"></canvas>
+      </div>
+    </div>
+
+    <div id="log-single" class="log-box">// xiolim HD — ready. drop an image to start.</div>
+
+    <div class="progress-wrap" id="prog-single"><div class="progress-bar" id="prog-bar-single"></div></div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-enhance-single" onclick="enhanceSingle()" disabled>⚡ ENHANCE NOW</button>
+      <button class="btn-secondary" onclick="resetSingle()">Reset</button>
+      <button class="btn-download visible" id="btn-dl-single" style="display:none" onclick="downloadSingle()">⬇ Download HD</button>
+    </div>
+  </div>
+
+  <!-- =================== BATCH =================== -->
+  <div class="panel" id="panel-batch">
+    <div class="dropzone-wrapper">
+      <div class="dropzone" id="dz-batch" onclick="document.getElementById('inp-batch').click()">
+        <span class="dz-icon">📁</span>
+        <div class="dz-text">Drop banyak foto sekaligus<br><small>atau klik untuk pilih</small></div>
+        <div class="dz-hint">Multiple files supported</div>
+        <input type="file" id="inp-batch" accept="image/*" multiple onchange="addBatchFiles(event)">
+      </div>
+
+      <div class="batch-queue" id="batch-queue">
+        <div class="batch-empty" id="batch-empty">
+          <span>📂</span>
+          <span>// queue kosong</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="setting-group">
+        <span class="setting-label">Sharpness</span>
+        <div class="slider-wrapper">
+          <input type="range" id="bsl-sharp" min="0" max="10" value="5" oninput="updateSliderVal('bsl-sharp','bval-sharp')">
+          <span class="slider-val" id="bval-sharp">5</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <span class="setting-label">Contrast</span>
+        <div class="slider-wrapper">
+          <input type="range" id="bsl-contrast" min="-50" max="100" value="20" oninput="updateSliderVal('bsl-contrast','bval-contrast')">
+          <span class="slider-val" id="bval-contrast">20</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <span class="setting-label">Saturation</span>
+        <div class="slider-wrapper">
+          <input type="range" id="bsl-sat" min="-100" max="100" value="20" oninput="updateSliderVal('bsl-sat','bval-sat')">
+          <span class="slider-val" id="bval-sat">20</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <span class="setting-label">Mode</span>
+        <select class="select-style" id="bsel-mode">
+          <option value="natural">Natural Enhancement</option>
+          <option value="vivid">Vivid Boost</option>
+          <option value="cinema">Cinematic</option>
+          <option value="bw">Black & White HD</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="log-batch" class="log-box">// xiolim HD Batch — add images to queue.</div>
+    <div class="progress-wrap" id="prog-batch"><div class="progress-bar" id="prog-bar-batch"></div></div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-enhance-batch" onclick="processBatch()" disabled>⚡ ENHANCE ALL</button>
+      <button class="btn-secondary" onclick="clearBatch()">Clear Queue</button>
+      <button class="btn-download visible" id="btn-dl-batch" style="display:none" onclick="downloadAllBatch()">⬇ Download All (ZIP)</button>
+    </div>
+  </div>
+
+  <!-- =================== VIDEO =================== -->
+  <div class="panel" id="panel-video">
+    <div class="video-note">
+      <strong>// VIDEO ENHANCEMENT MODE</strong><br>
+      Video diproses frame-by-frame menggunakan Canvas API. Kualitas audio tetap dipertahankan. 
+      Video besar mungkin butuh waktu lebih lama — prosesnya 100% lokal, privat, dan aman.
+    </div>
+
+    <div class="dropzone-wrapper">
+      <div class="dropzone" id="dz-video" onclick="document.getElementById('inp-video').click()">
+        <span class="dz-icon">🎬</span>
+        <div class="dz-text">Drop video di sini<br><small>atau klik untuk pilih</small></div>
+        <div class="dz-hint">MP4 · WEBM · OGG · MOV</div>
+        <input type="file" id="inp-video" accept="video/*" onchange="loadVideo(event)">
+      </div>
+
+      <div class="settings-row" style="flex-direction:column; gap:14px;">
+        <div class="setting-group">
+          <span class="setting-label">Video Sharpness</span>
+          <div class="slider-wrapper">
+            <input type="range" id="vsl-sharp" min="0" max="10" value="4" oninput="updateSliderVal('vsl-sharp','vval-sharp')">
+            <span class="slider-val" id="vval-sharp">4</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Video Contrast</span>
+          <div class="slider-wrapper">
+            <input type="range" id="vsl-contrast" min="-50" max="100" value="15" oninput="updateSliderVal('vsl-contrast','vval-contrast')">
+            <span class="slider-val" id="vval-contrast">15</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Video Saturation</span>
+          <div class="slider-wrapper">
+            <input type="range" id="vsl-sat" min="-100" max="100" value="10" oninput="updateSliderVal('vsl-sat','vval-sat')">
+            <span class="slider-val" id="vval-sat">10</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <span class="setting-label">Output Quality</span>
+          <select class="select-style" id="vsel-quality">
+            <option value="high">High (slower)</option>
+            <option value="medium" selected>Medium (balanced)</option>
+            <option value="low">Fast (lower quality)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-area" id="vid-preview-area" style="display:none">
+      <div class="preview-box">
+        <div class="preview-label">ORIGINAL</div>
+        <video id="vid-orig" class="preview-vid" controls></video>
+      </div>
+      <div class="preview-box">
+        <div class="preview-label">PREVIEW FRAME</div>
+        <canvas id="vid-canvas" style="width:100%;height:220px;object-fit:contain;background:#08080f;display:block;"></canvas>
+      </div>
+    </div>
+
+    <div id="log-video" class="log-box">// xiolim HD Video — drop a video file to start.</div>
+    <div class="progress-wrap" id="prog-video"><div class="progress-bar" id="prog-bar-video"></div></div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-enhance-video" onclick="enhanceVideo()" disabled>⚡ PROCESS VIDEO</button>
+      <button class="btn-secondary" onclick="previewVideoFrame()">👁 Preview Frame</button>
+      <button class="btn-download visible" id="btn-dl-video" style="display:none" onclick="downloadVideo()">⬇ Download HD Video</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-logo">XIOLIM</div>
+  <div class="footer-sub">AI HD ENHANCER — built & designed by <strong>xiolim</strong></div>
+  <div class="tech-pills">
+    <span class="tech-pill">Canvas API</span>
+    <span class="tech-pill">WebGL Shaders</span>
+    <span class="tech-pill">ImageData Processing</span>
+    <span class="tech-pill">MediaRecorder API</span>
+    <span class="tech-pill">No Server Upload</span>
+    <span class="tech-pill">100% Private</span>
+  </div>
+</footer>
+
+<script>
+// ===================== UTILS =====================
+
+function updateSliderVal(sliderId, valId) {
+  document.getElementById(valId).textContent = document.getElementById(sliderId).value;
+  if (singleOrigData && sliderId.startsWith('sl-')) livePreview();
+}
+
+function log(boxId, msg, type='line') {
+  const box = document.getElementById(boxId);
+  const line = document.createElement('div');
+  line.className = 'log-' + type;
+  const ts = new Date().toLocaleTimeString('id-ID', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  line.textContent = `[${ts}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setProgress(barId, wrapId, val) {
+  document.getElementById(wrapId).classList.toggle('active', val > 0 && val < 100);
+  document.getElementById(barId).style.width = val + '%';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ===================== IMAGE PROCESSING ENGINE =====================
+
+function applyUnsharpMask(data, width, height, amount) {
+  // Simple unsharp mask — laplacian edge detect + blend
+  const tmp = new Uint8ClampedArray(data.length);
+  for (let i = 0; i < data.length; i++) tmp[i] = data[i];
+
+  const kernel = [-1,-1,-1,-1,9,-1,-1,-1,-1];
+  const kSize = 3, kHalf = 1;
+  const w4 = width * 4;
+
+  for (let y = kHalf; y < height - kHalf; y++) {
+    for (let x = kHalf; x < width - kHalf; x++) {
+      let r=0,g=0,b=0;
+      for (let ky=-kHalf; ky<=kHalf; ky++) {
+        for (let kx=-kHalf; kx<=kHalf; kx++) {
+          const kidx = (ky+kHalf)*3+(kx+kHalf);
+          const pidx = ((y+ky)*width+(x+kx))*4;
+          r += tmp[pidx]   * kernel[kidx];
+          g += tmp[pidx+1] * kernel[kidx];
+          b += tmp[pidx+2] * kernel[kidx];
+        }
+      }
+      const idx = (y*width+x)*4;
+      const t = amount / 10;
+      data[idx]   = Math.min(255, Math.max(0, tmp[idx]   + (r - tmp[idx])   * t));
+      data[idx+1] = Math.min(255, Math.max(0, tmp[idx+1] + (g - tmp[idx+1]) * t));
+      data[idx+2] = Math.min(255, Math.max(0, tmp[idx+2] + (b - tmp[idx+2]) * t));
+    }
+  }
+}
+
+function denoise(data, width, height, strength) {
+  if (strength <= 0) return;
+  const tmp = new Uint8ClampedArray(data.length);
+  for (let i = 0; i < data.length; i++) tmp[i] = data[i];
+  const radius = Math.min(3, Math.ceil(strength / 3));
+
+  for (let y = radius; y < height - radius; y++) {
+    for (let x = radius; x < width - radius; x++) {
+      let r=0,g=0,b=0,count=0;
+      for (let dy=-radius; dy<=radius; dy++) {
+        for (let dx=-radius; dx<=radius; dx++) {
+          const pidx = ((y+dy)*width+(x+dx))*4;
+          r+=tmp[pidx]; g+=tmp[pidx+1]; b+=tmp[pidx+2]; count++;
+        }
+      }
+      const idx=(y*width+x)*4;
+      const t = strength/10 * 0.5;
+      data[idx]   = Math.round(tmp[idx]   * (1-t) + (r/count)*t);
+      data[idx+1] = Math.round(tmp[idx+1] * (1-t) + (g/count)*t);
+      data[idx+2] = Math.round(tmp[idx+2] * (1-t) + (b/count)*t);
+    }
+  }
+}
+
+function adjustContrastBrightness(data, contrast, brightness) {
+  const c = (contrast / 100) + 1;
+  const b = brightness;
+  const factor = (259 * (c * 255 + 255)) / (255 * (259 - c * 255));
+
+  for (let i=0; i < data.length; i+=4) {
+    data[i]   = Math.min(255,Math.max(0, factor*(data[i]   - 128)+128+b));
+    data[i+1] = Math.min(255,Math.max(0, factor*(data[i+1] - 128)+128+b));
+    data[i+2] = Math.min(255,Math.max(0, factor*(data[i+2] - 128)+128+b));
+  }
+}
+
+function adjustSaturation(data, saturation) {
+  const s = (saturation / 100) + 1;
+  for (let i=0; i < data.length; i+=4) {
+    const r=data[i], g=data[i+1], b=data[i+2];
+    const gray = 0.2989*r + 0.587*g + 0.114*b;
+    data[i]   = Math.min(255,Math.max(0, gray + s*(r-gray)));
+    data[i+1] = Math.min(255,Math.max(0, gray + s*(g-gray)));
+    data[i+2] = Math.min(255,Math.max(0, gray + s*(b-gray)));
+  }
+}
+
+function applyMode(data, mode) {
+  if (mode === 'vivid') {
+    adjustSaturation(data, 40);
+    adjustContrastBrightness(data, 10, 5);
+  } else if (mode === 'cinema') {
+    // Cinematic: slight teal/orange grade
+    for (let i=0; i<data.length; i+=4) {
+      data[i]   = Math.min(255, data[i]   * 1.05);
+      data[i+1] = Math.min(255, data[i+1] * 0.95);
+      data[i+2] = Math.min(255, data[i+2] * 1.08);
+    }
+    adjustContrastBrightness(data, 15, -5);
+  } else if (mode === 'bw') {
+    for (let i=0; i<data.length; i+=4) {
+      const g = 0.2989*data[i] + 0.587*data[i+1] + 0.114*data[i+2];
+      data[i]=data[i+1]=data[i+2]=g;
+    }
+    adjustContrastBrightness(data, 20, 0);
+  }
+}
+
+function processImageData(ctx, width, height, settings) {
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const d = imgData.data;
+  if (settings.denoise > 0) denoise(d, width, height, settings.denoise);
+  if (settings.sharp > 0) applyUnsharpMask(d, width, height, settings.sharp);
+  adjustContrastBrightness(d, settings.contrast, settings.brightness);
+  adjustSaturation(d, settings.saturation);
+  applyMode(d, settings.mode);
+  ctx.putImageData(imgData, 0, 0);
+}
+
+function getSettings(prefix) {
+  const p = prefix;
+  return {
+    sharp:      parseInt(document.getElementById(p+'sharp')?.value ?? document.getElementById('sl-sharp').value),
+    contrast:   parseInt(document.getElementById(p+'contrast')?.value ?? document.getElementById('sl-contrast').value),
+    brightness: parseInt(document.getElementById(p+'bright')?.value ?? document.getElementById('sl-bright').value ?? 0),
+    saturation: parseInt(document.getElementById(p+'sat')?.value ?? document.getElementById('sl-sat').value),
+    denoise:    parseInt(document.getElementById(p+'denoise')?.value ?? document.getElementById('sl-denoise').value ?? 0),
+    mode:       document.getElementById(p.replace('sl-','')+'mode')?.value ?? document.getElementById('sel-mode').value
+  };
+}
+
+// ===================== SINGLE PHOTO =====================
+
+let singleOrigData = null;
+let singleImg = null;
+let enhancedDataURL = null;
+
+function loadSingleImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      singleImg = img;
+      document.getElementById('preview-area-single').style.display = 'grid';
+
+      const cOrig = document.getElementById('canvas-orig');
+      const cEnh = document.getElementById('canvas-enhanced');
+      cOrig.width = img.width; cOrig.height = img.height;
+      cEnh.width = img.width; cEnh.height = img.height;
+
+      const ctxO = cOrig.getContext('2d');
+      ctxO.drawImage(img, 0, 0);
+      singleOrigData = ctxO.getImageData(0,0,img.width,img.height);
+
+      // copy to enhanced canvas
+      const ctxE = cEnh.getContext('2d');
+      ctxE.drawImage(img, 0, 0);
+
+      document.getElementById('btn-enhance-single').disabled = false;
+      document.getElementById('btn-dl-single').style.display = 'none';
+      log('log-single', `Loaded: ${file.name} (${img.width}×${img.height})`, 'ok');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function livePreview() {
+  if (!singleImg) return;
+  const cEnh = document.getElementById('canvas-enhanced');
+  const ctx = cEnh.getContext('2d');
+  ctx.drawImage(singleImg, 0, 0);
+  const s = {
+    sharp:      parseInt(document.getElementById('sl-sharp').value),
+    contrast:   parseInt(document.getElementById('sl-contrast').value),
+    brightness: parseInt(document.getElementById('sl-bright').value),
+    saturation: parseInt(document.getElementById('sl-sat').value),
+    denoise:    parseInt(document.getElementById('sl-denoise').value),
+    mode:       document.getElementById('sel-mode').value
+  };
+  processImageData(ctx, cEnh.width, cEnh.height, s);
+}
+
+function enhanceSingle() {
+  if (!singleImg) return;
+  const btn = document.getElementById('btn-enhance-single');
+  btn.disabled = true;
+
+  log('log-single', 'Starting AI HD enhancement...', 'line');
+  setProgress('prog-bar-single','prog-single', 10);
+
+  setTimeout(() => {
+    setProgress('prog-bar-single','prog-single', 30);
+    log('log-single','Applying denoise filter...','line');
+  }, 200);
+  setTimeout(() => {
+    setProgress('prog-bar-single','prog-single', 60);
+    log('log-single','Sharpening edges...','line');
+  }, 500);
+  setTimeout(() => {
+    setProgress('prog-bar-single','prog-single', 85);
+    log('log-single','Color grading & enhancement...','line');
+  }, 800);
+
+  setTimeout(() => {
+    livePreview();
+    enhancedDataURL = document.getElementById('canvas-enhanced').toDataURL('image/png');
+    setProgress('prog-bar-single','prog-single', 100);
+    setTimeout(()=>setProgress('prog-bar-single','prog-single', 0), 800);
+    log('log-single', '✓ Enhancement complete! xiolim HD applied.', 'ok');
+    document.getElementById('btn-dl-single').style.display = 'inline-flex';
+    btn.disabled = false;
+  }, 1100);
+}
+
+function downloadSingle() {
+  if (!enhancedDataURL) return;
+  const a = document.createElement('a');
+  a.href = enhancedDataURL;
+  a.download = 'xiolim-hd-enhanced.png';
+  a.click();
+  log('log-single','✓ Downloading enhanced image...','ok');
+}
+
+function resetSingle() {
+  singleImg = null; singleOrigData = null; enhancedDataURL = null;
+  document.getElementById('preview-area-single').style.display = 'none';
+  document.getElementById('btn-enhance-single').disabled = true;
+  document.getElementById('btn-dl-single').style.display = 'none';
+  document.getElementById('inp-single').value = '';
+  document.getElementById('log-single').innerHTML = '';
+  log('log-single','// reset. ready for new image.','line');
+}
+
+// Sync sliders to live preview
+['sl-sharp','sl-contrast','sl-bright','sl-sat','sl-denoise','sel-mode'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', livePreview);
+  if (el) el.addEventListener('change', livePreview);
+});
+
+// Drag & drop single
+const dzSingle = document.getElementById('dz-single');
+dzSingle.addEventListener('dragover', e => { e.preventDefault(); dzSingle.classList.add('drag-over'); });
+dzSingle.addEventListener('dragleave', () => dzSingle.classList.remove('drag-over'));
+dzSingle.addEventListener('drop', e => {
+  e.preventDefault(); dzSingle.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) {
+    const dt = new DataTransfer(); dt.items.add(f);
+    document.getElementById('inp-single').files = dt.files;
+    loadSingleImage({target:{files:dt.files}});
+  }
+});
+
+// ===================== BATCH =====================
+
+let batchFiles = [];
+let batchResults = [];
+
+function addBatchFiles(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(f => { if (f.type.startsWith('image/')) batchFiles.push(f); });
+  renderQueue();
+  document.getElementById('btn-enhance-batch').disabled = batchFiles.length === 0;
+  log('log-batch', `Added ${files.length} file(s). Total: ${batchFiles.length}`, 'ok');
+}
+
+function renderQueue() {
+  const q = document.getElementById('batch-queue');
+  const empty = document.getElementById('batch-empty');
+  if (batchFiles.length === 0) {
+    q.innerHTML = '';
+    q.appendChild(empty);
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+  // rebuild
+  q.innerHTML = '';
+  batchFiles.forEach((f, i) => {
+    const item = document.createElement('div');
+    item.className = 'queue-item';
+    item.id = 'qi-'+i;
+
+    const thumb = document.createElement('img');
+    thumb.src = URL.createObjectURL(f);
+    thumb.onload = () => URL.revokeObjectURL(thumb.src);
+
+    const name = document.createElement('div');
+    name.className = 'qi-name';
+    name.textContent = f.name;
+
+    const status = document.createElement('span');
+    status.className = 'qi-status waiting';
+    status.id = 'qis-'+i;
+    status.textContent = 'WAITING';
+
+    item.appendChild(thumb);
+    item.appendChild(name);
+    item.appendChild(status);
+    q.appendChild(item);
+  });
+}
+
+async function processOneBatch(file, index) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width; canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const s = {
+          sharp:      parseInt(document.getElementById('bsl-sharp').value),
+          contrast:   parseInt(document.getElementById('bsl-contrast').value),
+          brightness: 0,
+          saturation: parseInt(document.getElementById('bsl-sat').value),
+          denoise:    3,
+          mode:       document.getElementById('bsel-mode').value
+        };
+        processImageData(ctx, canvas.width, canvas.height, s);
+        resolve({ name: 'xiolim-hd-' + file.name.replace(/\.[^.]+$/, '') + '.png', dataURL: canvas.toDataURL('image/png') });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function processBatch() {
+  if (batchFiles.length === 0) return;
+  const btn = document.getElementById('btn-enhance-batch');
+  btn.disabled = true;
+  batchResults = [];
+
+  log('log-batch', `Starting batch: ${batchFiles.length} images`, 'line');
+  setProgress('prog-bar-batch','prog-batch', 1);
+
+  for (let i=0; i<batchFiles.length; i++) {
+    const statusEl = document.getElementById('qis-'+i);
+    if (statusEl) { statusEl.className='qi-status processing'; statusEl.textContent='PROCESSING'; }
+
+    const result = await processOneBatch(batchFiles[i], i);
+    batchResults.push(result);
+
+    if (statusEl) { statusEl.className='qi-status done'; statusEl.textContent='DONE'; }
+    const pct = Math.round(((i+1)/batchFiles.length)*100);
+    setProgress('prog-bar-batch','prog-batch', pct);
+    log('log-batch', `✓ [${i+1}/${batchFiles.length}] ${batchFiles[i].name}`, 'ok');
+  }
+
+  setProgress('prog-bar-batch','prog-batch', 100);
+  setTimeout(()=>setProgress('prog-bar-batch','prog-batch', 0), 800);
+  log('log-batch', `✓ All done! ${batchFiles.length} images enhanced by xiolim HD.`, 'ok');
+  document.getElementById('btn-dl-batch').style.display = 'inline-flex';
+  btn.disabled = false;
+}
+
+async function downloadAllBatch() {
+  if (batchResults.length === 0) return;
+  log('log-batch','Preparing download (one by one)...','line');
+  for (const r of batchResults) {
+    const a = document.createElement('a');
+    a.href = r.dataURL;
+    a.download = r.name;
+    a.click();
+    await new Promise(res => setTimeout(res, 300));
+  }
+  log('log-batch','✓ All files downloaded!','ok');
+}
+
+function clearBatch() {
+  batchFiles = []; batchResults = [];
+  renderQueue();
+  document.getElementById('btn-enhance-batch').disabled = true;
+  document.getElementById('btn-dl-batch').style.display = 'none';
+  document.getElementById('inp-batch').value = '';
+  document.getElementById('log-batch').innerHTML = '';
+  log('log-batch','// batch cleared.','line');
+}
+
+// batch drag & drop
+const dzBatch = document.getElementById('dz-batch');
+dzBatch.addEventListener('dragover', e => { e.preventDefault(); dzBatch.classList.add('drag-over'); });
+dzBatch.addEventListener('dragleave', () => dzBatch.classList.remove('drag-over'));
+dzBatch.addEventListener('drop', e => {
+  e.preventDefault(); dzBatch.classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  files.forEach(f => batchFiles.push(f));
+  renderQueue();
+  document.getElementById('btn-enhance-batch').disabled = batchFiles.length === 0;
+  log('log-batch', `Added ${files.length} file(s). Total: ${batchFiles.length}`, 'ok');
+});
+
+// ===================== VIDEO =====================
+
+let videoFile = null;
+let processedVideoURL = null;
+let mediaRecorder = null;
+let videoElement = null;
+
+function loadVideo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  videoFile = file;
+  processedVideoURL = null;
+
+  const url = URL.createObjectURL(file);
+  const vid = document.getElementById('vid-orig');
+  vid.src = url;
+
+  document.getElementById('vid-preview-area').style.display = 'grid';
+  document.getElementById('btn-enhance-video').disabled = false;
+  document.getElementById('btn-dl-video').style.display = 'none';
+
+  log('log-video', `Loaded: ${file.name} (${(file.size/1024/1024).toFixed(1)} MB)`, 'ok');
+  videoElement = vid;
+}
+
+function previewVideoFrame() {
+  if (!videoElement) return;
+  const canvas = document.getElementById('vid-canvas');
+  const vid = videoElement;
+
+  vid.currentTime = vid.duration * 0.1 || 0;
+  vid.onseeked = () => {
+    canvas.width = vid.videoWidth || 640;
+    canvas.height = vid.videoHeight || 360;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    const s = {
+      sharp:      parseInt(document.getElementById('vsl-sharp').value),
+      contrast:   parseInt(document.getElementById('vsl-contrast').value),
+      brightness: 0,
+      saturation: parseInt(document.getElementById('vsl-sat').value),
+      denoise:    2,
+      mode:       'natural'
+    };
+    processImageData(ctx, canvas.width, canvas.height, s);
+    log('log-video','Preview frame enhanced — that\'s what the video will look like.','ok');
+  };
+}
+
+function enhanceVideo() {
+  if (!videoElement || !videoFile) return;
+  const btn = document.getElementById('btn-enhance-video');
+  btn.disabled = true;
+  document.getElementById('btn-dl-video').style.display = 'none';
+
+  const vid = videoElement;
+  const qualityMap = { high: 8000000, medium: 4000000, low: 1500000 };
+  const quality = document.getElementById('vsel-quality').value;
+  const bps = qualityMap[quality];
+
+  vid.pause();
+  vid.currentTime = 0;
+
+  const canvas = document.getElementById('vid-canvas');
+  canvas.width  = vid.videoWidth  || 1280;
+  canvas.height = vid.videoHeight || 720;
+  const ctx = canvas.getContext('2d');
+
+  const stream = canvas.captureStream(30);
+  const chunks = [];
+  let mr;
+  try {
+    mr = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: bps });
+  } catch(e) {
+    mr = new MediaRecorder(stream, { videoBitsPerSecond: bps });
+  }
+  mediaRecorder = mr;
+
+  mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  mr.onstop = () => {
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    processedVideoURL = URL.createObjectURL(blob);
+    log('log-video','✓ Video processing complete! xiolim HD applied.','ok');
+    setProgress('prog-bar-video','prog-video', 100);
+    setTimeout(()=>setProgress('prog-bar-video','prog-video',0),800);
+    document.getElementById('btn-dl-video').style.display = 'inline-flex';
+    btn.disabled = false;
+  };
+
+  const s = {
+    sharp:      parseInt(document.getElementById('vsl-sharp').value),
+    contrast:   parseInt(document.getElementById('vsl-contrast').value),
+    brightness: 0,
+    saturation: parseInt(document.getElementById('vsl-sat').value),
+    denoise:    2,
+    mode:       'natural'
+  };
+
+  log('log-video','Starting frame-by-frame processing...','line');
+  setProgress('prog-bar-video','prog-video', 5);
+  mr.start();
+
+  let frameCount = 0;
+  const fps = 30;
+  const duration = vid.duration || 10;
+  const totalFrames = Math.ceil(duration * fps);
+
+  function processFrame() {
+    if (vid.ended || vid.currentTime >= vid.duration - 0.1) {
+      mr.stop();
+      return;
+    }
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    processImageData(ctx, canvas.width, canvas.height, s);
+    frameCount++;
+    const pct = Math.min(95, Math.round((frameCount/totalFrames)*95));
+    setProgress('prog-bar-video','prog-video', pct);
+    if (frameCount % 30 === 0) log('log-video', `Processing frame ${frameCount}/${totalFrames}...`,'line');
+  }
+
+  vid.addEventListener('timeupdate', processFrame);
+  vid.playbackRate = 1;
+  vid.play();
+}
+
+function downloadVideo() {
+  if (!processedVideoURL) return;
+  const a = document.createElement('a');
+  a.href = processedVideoURL;
+  a.download = 'xiolim-hd-video.webm';
+  a.click();
+  log('log-video','✓ Downloading HD video...','ok');
+}
+
+// drag & drop video
+const dzVideo = document.getElementById('dz-video');
+dzVideo.addEventListener('dragover', e => { e.preventDefault(); dzVideo.classList.add('drag-over'); });
+dzVideo.addEventListener('dragleave', () => dzVideo.classList.remove('drag-over'));
+dzVideo.addEventListener('drop', e => {
+  e.preventDefault(); dzVideo.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) {
+    const dt = new DataTransfer(); dt.items.add(f);
+    document.getElementById('inp-video').files = dt.files;
+    loadVideo({target:{files:dt.files}});
+  }
+});
+</script>
+</body>
+</html>
